@@ -1,0 +1,7 @@
+.env
+__pycache__/
+*.pyc
+*.pyo
+models.txt
+sample.pdf
+.DS_Store

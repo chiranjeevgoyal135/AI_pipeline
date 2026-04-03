@@ -1,0 +1,29 @@
+# LangChain ecosystem
+langchain>=0.3.0
+langchain-core>=0.3.0
+langchain-community>=0.3.0
+langgraph>=0.2.0
+
+# LLM providers
+langchain-openai>=0.2.0
+langchain-google-genai>=2.0.0
+google-generativeai>=0.8.0
+
+# Vector database
+faiss-cpu>=1.9.0
+langchain-text-splitters>=0.3.0
+
+# PDF loading
+pypdf>=5.0.0
+
+# Environment variables
+python-dotenv>=1.0.0
+
+# Email
+secure-smtplib>=0.1.1
+
+# Testing
+pytest>=8.0.0
+
+# Utilities
+tiktoken>=0.8.0
