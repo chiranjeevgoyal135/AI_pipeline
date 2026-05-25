@@ -4,14 +4,20 @@ Orchestrates the execution of rag_agent -> content_agent -> email_agent
 into a unified, linear graph workflow.
 """
 
+import sys
 from typing import TypedDict, Optional
 from langgraph.graph import StateGraph, START, END
+
+# Reconfigure stdout for UTF-8 to support emojis and non-ASCII output on Windows
+if hasattr(sys.stdout, 'reconfigure'):
+    sys.stdout.reconfigure(encoding='utf-8')
 
 # Import our individual agents
 from rag_agent import rag_agent, load_pdf
 from content_agent import content_agent
 from email_agent import email_agent
-import google.generativeai as genai
+from tenacity import retry, wait_random_exponential, stop_after_attempt
+from groq import Groq
 
 # 1. Define the State for our graph
 class AgentState(TypedDict):
@@ -39,15 +45,33 @@ def node_email(state: AgentState):
     
     # Generate a dynamic, generalized subject line using the LLM
     try:
-        model = genai.GenerativeModel("gemini-2.5-flash-lite")
+        @retry(
+            wait=wait_random_exponential(multiplier=1, max=10),
+            stop=stop_after_attempt(5),
+            retry=lambda e: 'RateLimitError' in type(e).__name__ or '429' in str(e)
+        )
+        def generate_with_retry(prompt_text):
+            import os
+            client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+            chat_completion = client.chat.completions.create(
+                messages=[
+                    {
+                        "role": "user",
+                        "content": prompt_text,
+                    }
+                ],
+                model="llama-3.3-70b-versatile",
+            )
+            return chat_completion.choices[0].message.content
+
         prompt = (
             "Generate a professional, generalized email subject line (under 8 words) "
             "that summarizes the following report. Respond ONLY with the subject line, "
             "no quotes, no prefixes.\n\n"
             f"Report content:\n{state.get('final_content', '')}"
         )
-        response = model.generate_content(prompt)
-        subject = response.text.strip().strip('"').strip("'")
+        subject_text = generate_with_retry(prompt)
+        subject = subject_text.strip().strip('"').strip("'")
     except Exception:
         # Fallback if API fails
         subject = "AI Generated Research Report"
@@ -94,7 +118,7 @@ def run_pipeline(query: str):
     print("\n" + "=" * 60 + "\n")
 
 
-if __name__ == "__main__":
+def main():
     print("Welcome to the LangGraph AI Agent Pipeline.")
     print("This pipeline will: Research (RAG) -> Write Report (Content) -> Send (Email)")
     
@@ -116,3 +140,7 @@ if __name__ == "__main__":
             
         # Trigger the graph pipeline
         run_pipeline(user_query)
+
+
+if __name__ == "__main__":
+    main()

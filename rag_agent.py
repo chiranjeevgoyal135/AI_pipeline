@@ -20,16 +20,14 @@ os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
 from dotenv import load_dotenv
 import google.generativeai as genai
-from langchain_community.document_loaders import PyPDFLoader
+from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_community.vectorstores import FAISS
+from tenacity import retry, wait_random_exponential, stop_after_attempt
+from groq import Groq
 
 # Load environment variables from .env file
 load_dotenv()
-
-# Configure the API key
-genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
 
 # FAISS vector store (initialized when documents are loaded)
 vector_store = None
@@ -70,9 +68,25 @@ def load_pdf(file_path: str) -> int:
     if not os.path.exists(file_path):
         raise FileNotFoundError(f"PDF file not found: {file_path}")
 
-    # Load the PDF
-    loader = PyPDFLoader(file_path)
-    pages = loader.load()
+    # Load the PDF using pypdf to avoid importing numpy-heavy loaders at module import time
+    try:
+        from pypdf import PdfReader
+        from langchain_community.vectorstores import FAISS
+    except Exception as e:
+        raise RuntimeError(
+            "Unable to load PDF support. Ensure 'pypdf' and 'langchain_community' are installed and available."
+        ) from e
+
+    reader = PdfReader(file_path)
+    pages = []
+    for page_num, page in enumerate(reader.pages):
+        page_text = page.extract_text() or ""
+        pages.append(
+            Document(
+                page_content=page_text,
+                metadata={"source": file_path, "page": page_num},
+            )
+        )
 
     # Split into smaller chunks
     text_splitter = RecursiveCharacterTextSplitter(
@@ -124,9 +138,25 @@ def rag_agent(query: str, top_k: int = None) -> str:
     Returns:
         A clean, summarized answer from the LLM.
     """
-    try:
-        model = genai.GenerativeModel("gemini-2.5-flash-lite")
+    @retry(
+        wait=wait_random_exponential(multiplier=1, max=10),
+        stop=stop_after_attempt(5),
+        retry=lambda e: 'RateLimitError' in type(e).__name__ or '429' in str(e)
+    )
+    def generate_with_retry(prompt_text):
+        client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+        chat_completion = client.chat.completions.create(
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt_text,
+                }
+            ],
+            model="llama-3.3-70b-versatile",
+        )
+        return chat_completion.choices[0].message.content
 
+    try:
         if vector_store is not None:
             # Step 1: Retrieve top relevant chunks via similarity search
             results = retrieve_chunks(query, top_k=top_k)
@@ -146,8 +176,7 @@ def rag_agent(query: str, top_k: int = None) -> str:
         else:
             prompt = query
 
-        response = model.generate_content(prompt)
-        return response.text
+        return generate_with_retry(prompt)
     except Exception as e:
         return f"Error: {type(e).__name__}: {e}"
 

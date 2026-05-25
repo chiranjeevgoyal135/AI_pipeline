@@ -13,14 +13,12 @@ warnings.filterwarnings("ignore")
 logging.disable(logging.ERROR)
 os.environ["GRPC_VERBOSITY"] = "NONE"
 
-import google.generativeai as genai
 from dotenv import load_dotenv
+from tenacity import retry, wait_random_exponential, stop_after_attempt
+from groq import Groq
 
 # Load environment variables
 load_dotenv()
-
-# Configure the API key using the environment variable
-genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
 
 CONTENT_PROMPT = """You are an expert Technical Writer and Communications Professional.
 Your task is to take the following raw factual input and rewrite it into a well-structured, 
@@ -49,16 +47,30 @@ def content_agent(text: str) -> str:
     Returns:
         A professionally formatted and written report summarizing the input.
     """
+    @retry(
+        wait=wait_random_exponential(multiplier=1, max=10),
+        stop=stop_after_attempt(5),
+        retry=lambda e: 'RateLimitError' in type(e).__name__ or '429' in str(e)
+    )
+    def generate_with_retry(prompt_text):
+        client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+        chat_completion = client.chat.completions.create(
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt_text,
+                }
+            ],
+            model="llama-3.3-70b-versatile",
+        )
+        return chat_completion.choices[0].message.content
+
     try:
-        # Use gemini-2.5-flash-lite as we did for the RAG agent
-        model = genai.GenerativeModel("gemini-2.5-flash-lite")
-        
         # Build the prompt
         prompt = CONTENT_PROMPT.format(text=text)
         
         # Generate the response
-        response = model.generate_content(prompt)
-        return response.text
+        return generate_with_retry(prompt)
         
     except Exception as e:
         return f"Error generating content: {type(e).__name__}: {e}"

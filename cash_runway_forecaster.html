@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AURA // Cash Runway & Time-Series Forecaster</title>
+    
+    <!-- Premium Typography & Iconography -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Chart.js for visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* Modern Design Tokens & Variables */
+        :root {
+            --bg-base: #080b11;
+            --bg-surface-1: #0f1420;
+            --bg-surface-2: #161f33;
+            --bg-surface-glass: rgba(15, 20, 32, 0.7);
+            
+            --border-color: rgba(255, 255, 255, 0.06);
+            --border-glow: rgba(99, 102, 241, 0.15);
+            
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            
+            /* Curated Color Palettes */
+            --color-primary: #6366f1; /* Electric Indigo */
+            --color-primary-glow: rgba(99, 102, 241, 0.3);
+            --color-secondary: #a855f7; /* Vibrant Purple */
+            --color-secondary-glow: rgba(168, 85, 247, 0.3);
+            --color-teal: #14b8a6; /* Neon Teal */
+            --color-teal-glow: rgba(20, 184, 166, 0.2);
+            --color-coral: #f43f5e; /* Warning Coral */
+            --color-coral-glow: rgba(244, 63, 94, 0.25);
+            --color-emerald: #10b981; /* Success Emerald */
+            --color-emerald-glow: rgba(16, 185, 129, 0.2);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(168, 85, 247, 0.04) 0%, transparent 40%);
+        }
+
+        /* Header Navigation Styles */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.25rem 2rem;
+            background: var(--bg-surface-glass);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            color: var(--color-primary);
+            filter: drop-shadow(0 0 8px var(--color-primary-glow));
+        }
+
+        .logo-text {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            background: linear-gradient(135deg, var(--text-primary), var(--text-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .badge-framework {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.6rem;
+            border-radius: 9999px;
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            color: var(--color-primary);
+            font-weight: 500;
+        }
+
+        /* Dashboard Container */
+        .dashboard-container {
+            flex: 1;
+            display: grid;
+            grid-template-cols: 1fr;
+            padding: 2rem;
+            gap: 2rem;
+            max-width: 1600px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        @media (min-width: 1024px) {
+            .dashboard-container {
+                grid-template-columns: 350px 1fr;
+            }
+        }
+
+        /* Sidebar Control Center */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        /* Glassmorphic Panel Styles */
+        .panel {
+            background: var(--bg-surface-glass);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .panel:hover {
+            border-color: rgba(99, 102, 241, 0.15);
+            box-shadow: 0 12px 40px rgba(99, 102, 241, 0.05);
+        }
+
+        .panel-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-primary);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.75rem;
+        }
+
+        .panel-title i {
+            color: var(--color-primary);
+        }
+
+        /* Preset Selection Tabs */
+        .preset-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .preset-btn {
+            background: var(--bg-surface-1);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 0.5rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .preset-btn:hover {
+            background: var(--bg-surface-2);
+            color: var(--text-primary);
+            border-color: var(--text-muted);
+        }
+
+        .preset-btn.active {
+            background: rgba(99, 102, 241, 0.15);
+            border-color: var(--color-primary);
+            color: var(--text-primary);
+            box-shadow: 0 0 12px rgba(99, 102, 241, 0.1);
+        }
+
+        /* Parameter Control Row */
+        .param-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .param-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .param-value {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .param-input-container {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .slider-control {
+            flex: 1;
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 9999px;
+            background: var(--bg-surface-2);
+            outline: none;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .slider-control::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--color-primary);
+            box-shadow: 0 0 8px var(--color-primary-glow);
+            transition: transform 0.1s ease;
+        }
+
+        .slider-control::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .num-input {
+            width: 80px;
+            background: var(--bg-surface-2);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 0.3rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            text-align: right;
+            outline: none;
+            font-weight: 600;
+        }
+
+        .num-input:focus {
+            border-color: var(--color-primary);
+        }
+
+        /* Metric Dashboard Cards */
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(1, 1fr);
+            gap: 1.5rem;
+        }
+
+        @media (min-width: 640px) {
+            .metrics-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (min-width: 1200px) {
+            .metrics-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        .card {
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--card-accent, var(--color-primary));
+        }
+
+        .card-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, var(--text-primary), var(--text-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .card-subtext {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 400;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        /* Badge Statuses */
+        .status-badge {
+            font-size: 0.7rem;
+            padding: 0.15rem 0.5rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .status-danger {
+            background: rgba(244, 63, 94, 0.12);
+            color: var(--color-coral);
+            border: 1px solid rgba(244, 63, 94, 0.2);
+        }
+
+        .status-warning {
+            background: rgba(168, 85, 247, 0.12);
+            color: var(--color-secondary);
+            border: 1px solid rgba(168, 85, 247, 0.2);
+        }
+
+        .status-success {
+            background: rgba(16, 185, 129, 0.12);
+            color: var(--color-emerald);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        /* Interactive Tabs */
+        .tab-container {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.5rem;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 0.5rem 0.25rem;
+            position: relative;
+            transition: color 0.2s ease;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .tab-btn.active {
+            color: var(--color-primary);
+        }
+
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: -0.55rem;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: var(--color-primary);
+            box-shadow: 0 0 8px var(--color-primary-glow);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Large Chart Panel */
+        .chart-panel {
+            min-height: 450px;
+            position: relative;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .chart-controls {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .chart-toggle-btn {
+            background: var(--bg-surface-2);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 0.35rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .chart-toggle-btn.active {
+            background: rgba(99, 102, 241, 0.15);
+            border-color: var(--color-primary);
+            color: var(--text-primary);
+        }
+
+        .chart-container {
+            width: 100%;
+            height: 380px;
+            position: relative;
+        }
+
+        /* Dynamic Insights & Custom Inputs Grid */
+        .content-bottom-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+
+        @media (min-width: 1200px) {
+            .content-bottom-grid {
+                grid-template-columns: 3fr 2fr;
+            }
+        }
+
+        /* Scrollable table styles */
+        .table-wrapper {
+            overflow-x: auto;
+            max-height: 300px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.8rem;
+        }
+
+        th {
+            background: var(--bg-surface-2);
+            color: var(--text-secondary);
+            font-weight: 600;
+            padding: 0.75rem;
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        td {
+            padding: 0.75rem;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        /* Natural Language Insights Card */
+        .insights-card {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.04), rgba(168, 85, 247, 0.02));
+            border-color: var(--border-glow);
+        }
+
+        .insight-item {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+
+        .insight-icon {
+            flex-shrink: 0;
+            margin-top: 0.15rem;
+        }
+
+        .insight-text strong {
+            color: var(--text-primary);
+        }
+
+        .insight-text p {
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        /* Training Parameters (Historical Inputs) style */
+        .history-input-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.75rem;
+        }
+
+        .history-input-box {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .history-input-box label {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+        }
+
+        .history-input-box input {
+            background: var(--bg-surface-2);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 0.35rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            outline: none;
+            font-weight: 600;
+        }
+
+        /* Micro-animations */
+        @keyframes pulse-border {
+            0% { border-color: rgba(99, 102, 241, 0.2); }
+            50% { border-color: rgba(99, 102, 241, 0.5); }
+            100% { border-color: rgba(99, 102, 241, 0.2); }
+        }
+
+        .active-alert {
+            animation: pulse-border 2s infinite;
+        }
+        
+        .glow-text-teal {
+            color: var(--color-teal);
+            text-shadow: 0 0 8px var(--color-teal-glow);
+        }
+        
+        .glow-text-coral {
+            color: var(--color-coral);
+            text-shadow: 0 0 8px var(--color-coral-glow);
+        }
+
+        .glow-text-purple {
+            color: var(--color-secondary);
+            text-shadow: 0 0 8px var(--color-secondary-glow);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <header>
+        <div class="logo-container">
+            <i data-lucide="activity" class="logo-icon" width="24" height="24"></i>
+            <span class="logo-text">AURA FORECAST</span>
+            <span class="badge-framework">Time-Series (Holt)</span>
+        </div>
+        <div style="font-size: 0.8rem; color: var(--text-secondary); font-weight: 500; display: flex; align-items: center; gap: 0.5rem;">
+            <i data-lucide="clock" width="14" height="14"></i> Live Forecast Simulator
+        </div>
+    </header>
+
+    <!-- Dashboard Container -->
+    <div class="dashboard-container">
+        
+        <!-- Sidebar Controls -->
+        <div class="sidebar">
+            
+            <div class="panel">
+                <div class="panel-title">
+                    <i data-lucide="settings"></i> Control Center
+                </div>
+                
+                <!-- Preset Buttons -->
+                <div style="margin-bottom: 1.25rem;">
+                    <span style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-bottom: 0.5rem; text-transform: uppercase;">Spending Presets</span>
+                    <div class="preset-grid">
+                        <button class="preset-btn active" onclick="loadPreset('default')">Def. Startup</button>
+                        <button class="preset-btn" onclick="loadPreset('hyper')">Hyper Growth</button>
+                        <button class="preset-btn" onclick="loadPreset('bootstrap')">Bootstrap</button>
+                        <button class="preset-btn" onclick="loadPreset('burnout')">High Burnout</button>
+                    </div>
+                </div>
+
+                <!-- Parameters list -->
+                <div class="param-group">
+                    <div class="param-label">
+                        <span>Starting Cash Balance</span>
+                        <span class="param-value" id="val-starting-cash">$1,000,000</span>
+                    </div>
+                    <div class="param-input-container">
+                        <input type="range" class="slider-control" id="starting-cash" min="50000" max="5000000" step="50000" value="1000000" oninput="updateParamValue(this)">
+                        <input type="number" class="num-input" id="num-starting-cash" value="1000000" onchange="updateParamValue(this)">
+                    </div>
+                </div>
+
+                <div class="param-group">
+                    <div class="param-label">
+                        <span>Monthly Base Revenue</span>
+                        <span class="param-value" id="val-monthly-rev">$80,000</span>
+                    </div>
+                    <div class="param-input-container">
+                        <input type="range" class="slider-control" id="monthly-rev" min="0" max="500000" step="5000" value="80000" oninput="updateParamValue(this)">
+                        <input type="number" class="num-input" id="num-monthly-rev" value="80000" onchange="updateParamValue(this)">
+                    </div>
+                </div>
+
+                <div class="param-group">
+                    <div class="param-label">
+                        <span>Revenue Monthly Growth Rate</span>
+                        <span class="param-value" id="val-rev-growth">2.5%</span>
+                    </div>
+                    <div class="param-input-container">
+                        <input type="range" class="slider-control" id="rev-growth" min="-10" max="25" step="0.5" value="2.5" oninput="updateParamValue(this)">
+                        <span style="font-size: 0.8rem; font-weight: 600; width: 80px; text-align: right; color: var(--text-primary);"><span id="num-rev-growth">2.5</span>%</span>
+                    </div>
+                </div>
+
+                <div class="param-group" style="border-top: 1px dashed var(--border-color); padding-top: 1rem; margin-top: 1rem;">
+                    <div class="param-label">
+                        <span>Fixed Monthly Costs</span>
+                        <span class="param-value" id="val-fixed-costs">$100,000</span>
+                    </div>
+                    <div class="param-input-container">
+                        <input type="range" class="slider-control" id="fixed-costs" min="10000" max="500000" step="5000" value="100000" oninput="updateParamValue(this)">
+                        <input type="number" class="num-input" id="num-fixed-costs" value="100000" onchange="updateParamValue(this)">
+                    </div>
+                </div>
+
+                <div class="param-group">
+                    <div class="param-label">
+                        <span>Variable Monthly Costs</span>
+                        <span class="param-value" id="val-var-costs">$40,000</span>
+                    </div>
+                    <div class="param-input-container">
+                        <input type="range" class="slider-control" id="var-costs" min="0" max="300000" step="5000" value="40000" oninput="updateParamValue(this)">
+                        <input type="number" class="num-input" id="num-var-costs" value="40000" onchange="updateParamValue(this)">
+                    </div>
+                </div>
+
+                <div class="param-group">
+                    <div class="param-label">
+                        <span>Variable Monthly Growth Rate</span>
+                        <span class="param-value" id="val-exp-growth">3.0%</span>
+                    </div>
+                    <div class="param-input-container">
+                        <input type="range" class="slider-control" id="exp-growth" min="-10" max="25" step="0.5" value="3.0" oninput="updateParamValue(this)">
+                        <span style="font-size: 0.8rem; font-weight: 600; width: 80px; text-align: right; color: var(--text-primary);"><span id="num-exp-growth">3.0</span>%</span>
+                    </div>
+                </div>
+
+                <div class="param-group" style="border-top: 1px dashed var(--border-color); padding-top: 1rem; margin-top: 1rem;">
+                    <div class="param-label">
+                        <span>Volatility Variance (Uncertainty)</span>
+                        <span class="param-value" id="val-volatility">15.0%</span>
+                    </div>
+                    <div class="param-input-container">
+                        <input type="range" class="slider-control" id="volatility" min="0" max="50" step="1" value="15" oninput="updateParamValue(this)">
+                        <span style="font-size: 0.8rem; font-weight: 600; width: 80px; text-align: right; color: var(--text-primary);"><span id="num-volatility">15</span>%</span>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Main Display Panel -->
+        <div class="main-content">
+            
+            <!-- Metric Cards -->
+            <div class="metrics-grid">
+                
+                <!-- Card 1: Runway -->
+                <div class="panel card" style="--card-accent: var(--color-primary);" id="metric-runway-card">
+                    <div class="card-label">
+                        <span>Runway Duration</span>
+                        <i data-lucide="hourglass" width="16" height="16"></i>
+                    </div>
+                    <div class="card-value glow-text-purple" id="metric-runway">--</div>
+                    <div class="card-subtext">
+                        <span id="metric-runway-badge" class="status-badge">Calculating</span>
+                    </div>
+                </div>
+
+                <!-- Card 2: Cash Exhaustion Date -->
+                <div class="panel card" style="--card-accent: var(--color-coral);" id="metric-date-card">
+                    <div class="card-label">
+                        <span>Exhaustion Point</span>
+                        <i data-lucide="alert-triangle" width="16" height="16"></i>
+                    </div>
+                    <div class="card-value glow-text-coral" id="metric-date">--</div>
+                    <div class="card-subtext" id="metric-date-sub">
+                        Balance reaches $0.00
+                    </div>
+                </div>
+
+                <!-- Card 3: Net Burn Rate -->
+                <div class="panel card" style="--card-accent: var(--color-teal);">
+                    <div class="card-label">
+                        <span>Starting Net Monthly Burn</span>
+                        <i data-lucide="trending-down" width="16" height="16"></i>
+                    </div>
+                    <div class="card-value glow-text-teal" id="metric-burn">--</div>
+                    <div class="card-subtext" id="metric-burn-sub">
+                        Revenue minus expenses
+                    </div>
+                </div>
+
+                <!-- Card 4: Survival Chance -->
+                <div class="panel card" style="--card-accent: var(--color-emerald);">
+                    <div class="card-label">
+                        <span>12-Mo Survival Probability</span>
+                        <i data-lucide="shield-check" width="16" height="16"></i>
+                    </div>
+                    <div class="card-value" style="color: var(--color-emerald);" id="metric-survival">--</div>
+                    <div class="card-subtext" id="metric-survival-sub">
+                        Based on Monte Carlo runs
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Visualization and Forecast panel -->
+            <div class="panel chart-panel">
+                <div class="chart-header">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <i data-lucide="area-chart" style="color: var(--color-primary);"></i>
+                        <span style="font-weight: 600; font-size: 1.1rem;">Cash Balance Forecast Matrix</span>
+                    </div>
+                    <div class="chart-controls">
+                        <button class="chart-toggle-btn active" id="toggle-opt" onclick="toggleDataset('opt')">Operational Budget</button>
+                        <button class="chart-toggle-btn active" id="toggle-holt" onclick="toggleDataset('holt')">Holt Time Series</button>
+                        <button class="chart-toggle-btn active" id="toggle-mc" onclick="toggleDataset('mc')">Uncertainty Band (90%)</button>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="cashForecastChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Tabs and Bottom Information Grid -->
+            <div class="content-bottom-grid">
+                
+                <!-- Insights Panel -->
+                <div class="panel insights-card">
+                    <div class="panel-title">
+                        <i data-lucide="zap"></i> Financial Intelligence & Runway Insights
+                    </div>
+                    
+                    <div id="runway-insights-container">
+                        <!-- Populated by JavaScript -->
+                    </div>
+                </div>
+
+                <!-- Data Table Panel / Training Inputs Panel -->
+                <div class="panel">
+                    <div class="tab-container">
+                        <button class="tab-btn active" onclick="switchTab(this, 'tab-table')">Forecast Sheet</button>
+                        <button class="tab-btn" onclick="switchTab(this, 'tab-train')">Historical Training Data</button>
+                    </div>
+
+                    <!-- Forecast Sheet Tab -->
+                    <div class="tab-content active" id="tab-table">
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Month</th>
+                                        <th>Revenue</th>
+                                        <th>Expense</th>
+                                        <th>Net Flow</th>
+                                        <th>Projected Cash</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="forecast-table-body">
+                                    <!-- Populated by JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Historical Training Data Tab -->
+                    <div class="tab-content" id="tab-train">
+                        <div style="margin-bottom: 1rem;">
+                            <span style="font-size: 0.75rem; color: var(--text-secondary); display: block; margin-bottom: 0.5rem; line-height: 1.4;">
+                                Adjust the 6-month historical cash records below. Holt's Double Exponential Smoothing time series model fits to these points to project trends.
+                            </span>
+                        </div>
+                        <div class="history-input-grid" id="history-inputs-container">
+                            <!-- Populated by JavaScript -->
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Scripting Engine -->
+    <script>
+        // Init Lucide Icons
+        lucide.createIcons();
+
+        // App States
+        let chartInstance = null;
+        let showOperational = true;
+        let showHolt = true;
+        let showMonteCarlo = true;
+
+        // Default Presets
+        const presets = {
+            default: {
+                cash: 1000000,
+                rev: 80000,
+                revGrowth: 2.5,
+                fixed: 100000,
+                var: 40000,
+                expGrowth: 3.0,
+                volatility: 15,
+                history: [1150000, 1120000, 1100000, 1070000, 1040000, 1000000]
+            },
+            hyper: {
+                cash: 1500000,
+                rev: 120000,
+                revGrowth: 8.0,
+                fixed: 220000,
+                var: 110000,
+                expGrowth: 5.5,
+                volatility: 20,
+                history: [1800000, 1720000, 1680000, 1610000, 1550000, 1500000]
+            },
+            bootstrap: {
+                cash: 400000,
+                rev: 70000,
+                revGrowth: 1.0,
+                fixed: 50000,
+                var: 150000 / 12,
+                expGrowth: 0.5,
+                volatility: 5,
+                history: [390000, 392000, 395000, 397000, 399000, 400000]
+            },
+            burnout: {
+                cash: 800000,
+                rev: 40000,
+                revGrowth: 0.5,
+                fixed: 120000,
+                var: 80000,
+                expGrowth: 7.0,
+                volatility: 25,
+                history: [1100000, 1040000, 980000, 910000, 850000, 800000]
+            }
+        };
+
+        // Active State values (initialized with default startup preset)
+        let activeState = JSON.parse(JSON.stringify(presets.default));
+
+        // Initialize historical controls
+        function initHistoricalInputs() {
+            const container = document.getElementById('history-inputs-container');
+            container.innerHTML = '';
+            
+            for (let i = 0; i < 6; i++) {
+                const box = document.createElement('div');
+                box.className = 'history-input-box';
+                
+                const label = document.createElement('label');
+                label.textContent = `Month -${6 - i}`;
+                
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.id = `history-m-${i}`;
+                input.value = activeState.history[i];
+                input.onchange = (e) => {
+                    activeState.history[i] = parseFloat(e.target.value) || 0;
+                    calculateAndRender();
+                };
+                
+                box.appendChild(label);
+                box.appendChild(input);
+                container.appendChild(box);
+            }
+        }
+
+        // Set control UI to match active state values
+        function setControlsUI() {
+            // Slider elements
+            document.getElementById('starting-cash').value = activeState.cash;
+            document.getElementById('num-starting-cash').value = activeState.cash;
+            
+            document.getElementById('monthly-rev').value = activeState.rev;
+            document.getElementById('num-monthly-rev').value = activeState.rev;
+            
+            document.getElementById('rev-growth').value = activeState.revGrowth;
+            document.getElementById('num-rev-growth').textContent = activeState.revGrowth.toFixed(1);
+            
+            document.getElementById('fixed-costs').value = activeState.fixed;
+            document.getElementById('num-fixed-costs').value = activeState.fixed;
+            
+            document.getElementById('var-costs').value = activeState.var;
+            document.getElementById('num-var-costs').value = activeState.var;
+            
+            document.getElementById('exp-growth').value = activeState.expGrowth;
+            document.getElementById('num-exp-growth').textContent = activeState.expGrowth.toFixed(1);
+            
+            document.getElementById('volatility').value = activeState.volatility;
+            document.getElementById('num-volatility').textContent = activeState.volatility;
+
+            // Values display on side
+            document.getElementById('val-starting-cash').textContent = formatCurrency(activeState.cash);
+            document.getElementById('val-monthly-rev').textContent = formatCurrency(activeState.rev);
+            document.getElementById('val-rev-growth').textContent = `${activeState.revGrowth.toFixed(1)}%`;
+            document.getElementById('val-fixed-costs').textContent = formatCurrency(activeState.fixed);
+            document.getElementById('val-var-costs').textContent = formatCurrency(activeState.var);
+            document.getElementById('val-exp-growth').textContent = `${activeState.expGrowth.toFixed(1)}%`;
+            document.getElementById('val-volatility').textContent = `${activeState.volatility.toFixed(1)}%`;
+
+            // Update inputs inside training tab
+            for (let i = 0; i < 6; i++) {
+                const el = document.getElementById(`history-m-${i}`);
+                if (el) el.value = activeState.history[i];
+            }
+        }
+
+        // Handle updating parameter values from inputs
+        function updateParamValue(el) {
+            const val = parseFloat(el.value);
+            
+            if (el.id === 'starting-cash' || el.id === 'num-starting-cash') {
+                const delta = val - activeState.cash;
+                activeState.cash = val;
+                // Shift all historical points by delta to preserve the slope/trend
+                for (let i = 0; i < 6; i++) {
+                    activeState.history[i] = Math.max(0, activeState.history[i] + delta);
+                }
+            } else if (el.id === 'monthly-rev' || el.id === 'num-monthly-rev') {
+                activeState.rev = val;
+            } else if (el.id === 'rev-growth') {
+                activeState.revGrowth = val;
+            } else if (el.id === 'fixed-costs' || el.id === 'num-fixed-costs') {
+                activeState.fixed = val;
+            } else if (el.id === 'var-costs' || el.id === 'num-var-costs') {
+                activeState.var = val;
+            } else if (el.id === 'exp-growth') {
+                activeState.expGrowth = val;
+            } else if (el.id === 'volatility') {
+                activeState.volatility = val;
+            }
+            
+            setControlsUI();
+            calculateAndRender();
+        }
+
+        // Load presets
+        function loadPreset(name) {
+            // Remove active classes
+            document.querySelectorAll('.preset-btn').forEach(btn => btn.classList.remove('active'));
+            
+            // Add active to current
+            const eventTarget = window.event ? window.event.target : null;
+            if (eventTarget && eventTarget.classList.contains('preset-btn')) {
+                eventTarget.classList.add('active');
+            }
+
+            activeState = JSON.parse(JSON.stringify(presets[name]));
+            setControlsUI();
+            calculateAndRender();
+        }
+
+        // Utility: Format currency numbers
+        function formatCurrency(val) {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                maximumFractionDigits: 0
+            }).format(val);
+        }
+
+        // Utility: Generate forecasted dates
+        function getFutureMonthLabels(periods) {
+            const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            const labels = [];
+            const currentDate = new Date();
+            
+            // Adjust historical months
+            for (let i = 5; i >= 0; i--) {
+                const pastDate = new Date(currentDate.getFullYear(), currentDate.getMonth() - i, 1);
+                labels.push(`${months[pastDate.getMonth()]} ${pastDate.getFullYear().toString().substring(2)} (Hist)`);
+            }
+            
+            // Adjust future months
+            for (let i = 1; i <= periods; i++) {
+                const futureDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + i, 1);
+                labels.push(`${months[futureDate.getMonth()]} ${futureDate.getFullYear().toString().substring(2)}`);
+            }
+            return labels;
+        }
+
+        // Double Exponential Smoothing (Holt's Linear Trend) time-series model
+        function runHoltModel(history, forecastPeriods, alpha = 0.5, beta = 0.3) {
+            // Calculate levels and trends for historical data
+            let L = history[0];
+            let T = history[1] - history[0];
+            
+            for (let i = 1; i < history.length; i++) {
+                let L_prev = L;
+                let T_prev = T;
+                
+                L = alpha * history[i] + (1 - alpha) * (L_prev + T_prev);
+                T = beta * (L - L_prev) + (1 - beta) * T_prev;
+            }
+            
+            // Project forward
+            const projections = [];
+            for (let k = 1; k <= forecastPeriods; k++) {
+                const val = L + k * T;
+                projections.push(Math.max(0, val));
+            }
+            return projections;
+        }
+
+        // Operational projection model based on explicit parameters
+        function runOperationalModel(startingCash, rev, revGrowth, fixed, variable, expGrowth, periods) {
+            const results = [];
+            let currentCash = startingCash;
+            let currentRev = rev;
+            let currentVar = variable;
+            
+            for (let i = 1; i <= periods; i++) {
+                // Growth rates applied monthly
+                currentRev = currentRev * (1 + revGrowth / 100);
+                currentVar = currentVar * (1 + expGrowth / 100);
+                
+                const totalExpense = fixed + currentVar;
+                const netFlow = currentRev - totalExpense;
+                currentCash = Math.max(0, currentCash + netFlow);
+                
+                results.push({
+                    period: i,
+                    revenue: currentRev,
+                    expense: totalExpense,
+                    netFlow: netFlow,
+                    cashBalance: currentCash
+                });
+            }
+            return results;
+        }
+
+        // Monte Carlo Simulations (Uncertainty bands)
+        function runMonteCarlo(startingCash, rev, revGrowth, fixed, variable, expGrowth, volatility, periods, iterations = 500) {
+            const allPaths = [];
+            
+            for (let sim = 0; sim < iterations; sim++) {
+                const path = [];
+                let currentCash = startingCash;
+                let currentRev = rev;
+                let currentVar = variable;
+                
+                for (let i = 1; i <= periods; i++) {
+                    // Introduce random volatility on variable cost and revenue (Normal Distribution approximation via Box-Muller transform)
+                    const u1 = Math.random() || 0.0001;
+                    const u2 = Math.random() || 0.0001;
+                    const randNorm = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+                    
+                    const volFactor = volatility / 100;
+                    
+                    // Modulate revenue and variable expense with random shock
+                    const simulatedRev = currentRev * (1 + (revGrowth / 100) + (randNorm * volFactor * 0.4));
+                    const simulatedVar = currentVar * (1 + (expGrowth / 100) + (randNorm * volFactor));
+                    
+                    const totalExpense = fixed + Math.max(0, simulatedVar);
+                    const netFlow = Math.max(0, simulatedRev) - totalExpense;
+                    
+                    currentCash = Math.max(0, currentCash + netFlow);
+                    path.push(currentCash);
+                    
+                    // Update state for next step projection growth
+                    currentRev = currentRev * (1 + revGrowth / 100);
+                    currentVar = currentVar * (1 + expGrowth / 100);
+                }
+                allPaths.push(path);
+            }
+            
+            // Extract Percentiles (10% and 90%) for each period
+            const p10 = []; // Worst case cash balance
+            const p90 = []; // Best case cash balance
+            const survivalRates = []; // Percentage of runs that have cash > 0
+            
+            for (let step = 0; step < periods; step++) {
+                const balancesAtStep = allPaths.map(p => p[step]).sort((a, b) => a - b);
+                
+                // Index for 10th percentile
+                const idx10 = Math.floor(iterations * 0.1);
+                // Index for 90th percentile
+                const idx90 = Math.floor(iterations * 0.9);
+                
+                p10.push(balancesAtStep[idx10]);
+                p90.push(balancesAtStep[idx90]);
+                
+                const survivingRuns = balancesAtStep.filter(b => b > 0).length;
+                survivalRates.push((survivingRuns / iterations) * 100);
+            }
+            
+            return { p10, p90, survivalRates };
+        }
+
+        // Toggle visibility of specific datasets on the chart
+        function toggleDataset(type) {
+            const btn = document.getElementById(`toggle-${type}`);
+            if (type === 'opt') {
+                showOperational = !showOperational;
+                btn.classList.toggle('active', showOperational);
+            } else if (type === 'holt') {
+                showHolt = !showHolt;
+                btn.classList.toggle('active', showHolt);
+            } else if (type === 'mc') {
+                showMonteCarlo = !showMonteCarlo;
+                btn.classList.toggle('active', showMonteCarlo);
+            }
+            calculateAndRender();
+        }
+
+        // Core Calculation Engine
+        function calculateAndRender() {
+            const periods = 24; // 2-year forecast
+            
+            // 1. Run time-series and parameter models
+            const optProj = runOperationalModel(
+                activeState.cash,
+                activeState.rev,
+                activeState.revGrowth,
+                activeState.fixed,
+                activeState.var,
+                activeState.expGrowth,
+                periods
+            );
+            
+            const holtProj = runHoltModel(activeState.history, periods);
+            const mcProj = runMonteCarlo(
+                activeState.cash,
+                activeState.rev,
+                activeState.revGrowth,
+                activeState.fixed,
+                activeState.var,
+                activeState.expGrowth,
+                activeState.volatility,
+                periods
+            );
+
+            // Calculate metrics for display
+            updateMetrics(optProj, mcProj);
+
+            // Populate the Forecast table
+            updateForecastTable(optProj);
+
+            // Generate Insights Text Heuristics
+            updateInsightsPanel(optProj, holtProj, mcProj);
+
+            // Compile chart datasets
+            const labels = getFutureMonthLabels(periods);
+            
+            // Historical padding
+            const histPadding = activeState.history;
+            const nullPadding = Array(6).fill(null);
+            
+            // Prep forecast datasets
+            const optData = [...nullPadding.slice(0, 5), activeState.cash, ...optProj.map(d => d.cashBalance)];
+            const holtData = [...nullPadding.slice(0, 5), activeState.cash, ...holtProj];
+            const p10Data = [...nullPadding.slice(0, 5), activeState.cash, ...mcProj.p10];
+            const p90Data = [...nullPadding.slice(0, 5), activeState.cash, ...mcProj.p90];
+            const histData = [...histPadding, ...Array(periods).fill(null)];
+
+            renderChart(labels, histData, optData, holtData, p10Data, p90Data);
+        }
+
+        // Update top metrics dashboard cards
+        function updateMetrics(optProj, mcProj) {
+            // Calculated values
+            const startingBurn = (activeState.fixed + activeState.var) - activeState.rev;
+            
+            // Monthly Burn display
+            const burnEl = document.getElementById('metric-burn');
+            const burnSub = document.getElementById('metric-burn-sub');
+            if (startingBurn > 0) {
+                burnEl.textContent = formatCurrency(startingBurn);
+                burnEl.className = 'card-value glow-text-coral';
+                burnSub.innerHTML = `<i data-lucide="trending-down" width="12" height="12" style="color: var(--color-coral)"></i> Cash Outflow Pattern`;
+            } else {
+                burnEl.textContent = formatCurrency(Math.abs(startingBurn));
+                burnEl.className = 'card-value glow-text-teal';
+                burnSub.innerHTML = `<i data-lucide="trending-up" width="12" height="12" style="color: var(--color-teal)"></i> Cash Positive Margin`;
+            }
+
+            // Estimate runway (operational projection)
+            let runwayMonths = 0;
+            let reachesZero = false;
+            for (let i = 0; i < optProj.length; i++) {
+                if (optProj[i].cashBalance <= 0) {
+                    runwayMonths = i;
+                    reachesZero = true;
+                    break;
+                }
+            }
+            
+            const runwayEl = document.getElementById('metric-runway');
+            const runwayBadge = document.getElementById('metric-runway-badge');
+            const dateEl = document.getElementById('metric-date');
+            const dateSub = document.getElementById('metric-date-sub');
+            const dateCard = document.getElementById('metric-date-card');
+            const runwayCard = document.getElementById('metric-runway-card');
+
+            if (startingBurn <= 0 && !reachesZero) {
+                // Cash Flow Positive & Doesn't reach zero
+                runwayEl.textContent = "∞ Months";
+                runwayEl.className = 'card-value glow-text-teal';
+                runwayBadge.className = "status-badge status-success";
+                runwayBadge.textContent = "Self-Sustaining";
+                
+                dateEl.textContent = "No Exhaustion";
+                dateEl.className = "card-value glow-text-teal";
+                dateSub.textContent = "Infinite Runway Stability";
+                
+                dateCard.style.setProperty('--card-accent', 'var(--color-emerald)');
+                runwayCard.style.setProperty('--card-accent', 'var(--color-emerald)');
+                
+                runwayCard.classList.remove('active-alert');
+            } else {
+                // Depleting runways
+                const targetMonths = reachesZero ? runwayMonths : 24;
+                runwayEl.textContent = `${targetMonths.toFixed(1)} Months`;
+                
+                // Determine health state
+                if (targetMonths >= 18) {
+                    runwayBadge.className = "status-badge status-success";
+                    runwayBadge.textContent = "Healthy Runway";
+                    runwayEl.className = 'card-value glow-text-teal';
+                    dateEl.className = "card-value glow-text-teal";
+                    dateCard.style.setProperty('--card-accent', 'var(--color-emerald)');
+                    runwayCard.style.setProperty('--card-accent', 'var(--color-emerald)');
+                    runwayCard.classList.remove('active-alert');
+                } else if (targetMonths >= 9) {
+                    runwayBadge.className = "status-badge status-warning";
+                    runwayBadge.textContent = "Plan Capital Raise";
+                    runwayEl.className = 'card-value glow-text-purple';
+                    dateEl.className = "card-value glow-text-purple";
+                    dateCard.style.setProperty('--card-accent', 'var(--color-secondary)');
+                    runwayCard.style.setProperty('--card-accent', 'var(--color-secondary)');
+                    runwayCard.classList.remove('active-alert');
+                } else {
+                    runwayBadge.className = "status-badge status-danger";
+                    runwayBadge.textContent = "Critical Runway Warning";
+                    runwayEl.className = 'card-value glow-text-coral';
+                    dateEl.className = "card-value glow-text-coral";
+                    dateCard.style.setProperty('--card-accent', 'var(--color-coral)');
+                    runwayCard.style.setProperty('--card-accent', 'var(--color-coral)');
+                    
+                    // Activate glow/pulse alert if critical runway (<9 months)
+                    runwayCard.classList.add('active-alert');
+                }
+
+                // Exhaustion Date Projection
+                if (reachesZero) {
+                    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+                    const dateObj = new Date();
+                    dateObj.setMonth(dateObj.getMonth() + Math.ceil(runwayMonths));
+                    dateEl.textContent = `${months[dateObj.getMonth()]} ${dateObj.getFullYear()}`;
+                    dateSub.textContent = `Balance depleted in ~${runwayMonths} months`;
+                } else {
+                    dateEl.textContent = "24+ Months";
+                    dateSub.textContent = "Exceeds 2-year forecast horizon";
+                }
+            }
+
+            // Survival Probability display (from Monte Carlo simulation)
+            const survivalRate = mcProj.survivalRates[11]; // Month 12 survival rate (index 11)
+            const survivalEl = document.getElementById('metric-survival');
+            const survivalSub = document.getElementById('metric-survival-sub');
+            
+            survivalEl.textContent = `${survivalRate.toFixed(0)}%`;
+            if (survivalRate >= 80) {
+                survivalEl.style.color = "var(--color-emerald)";
+                survivalSub.innerHTML = `<i data-lucide="shield-check" width="12" height="12"></i> Low Default Risk`;
+            } else if (survivalRate >= 50) {
+                survivalEl.style.color = "var(--color-secondary)";
+                survivalSub.innerHTML = `<i data-lucide="shield" width="12" height="12"></i> Moderate Default Risk`;
+            } else {
+                survivalEl.style.color = "var(--color-coral)";
+                survivalSub.innerHTML = `<i data-lucide="shield-alert" width="12" height="12"></i> High Default Risk Warning`;
+            }
+            
+            // Re-render icons added dynamically
+            lucide.createIcons();
+        }
+
+        // Fill data table
+        function updateForecastTable(optProj) {
+            const tbody = document.getElementById('forecast-table-body');
+            tbody.innerHTML = '';
+            
+            const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            const startDt = new Date();
+            
+            optProj.forEach((row, i) => {
+                const futureDate = new Date(startDt.getFullYear(), startDt.getMonth() + i + 1, 1);
+                const monthStr = `${months[futureDate.getMonth()]} ${futureDate.getFullYear().toString().substring(2)}`;
+                
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${monthStr}</strong></td>
+                    <td style="color: var(--color-emerald)">+${formatCurrency(row.revenue)}</td>
+                    <td style="color: var(--color-coral)">-${formatCurrency(row.expense)}</td>
+                    <td style="${row.netFlow >= 0 ? 'color: var(--color-teal)' : 'color: var(--color-coral)'}">
+                        ${row.netFlow >= 0 ? '+' : ''}${formatCurrency(row.netFlow)}
+                    </td>
+                    <td style="font-weight: 600;">${formatCurrency(row.cashBalance)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Dynamic Heuristic Insights Generator
+        function updateInsightsPanel(optProj, holtProj, mcProj) {
+            const container = document.getElementById('runway-insights-container');
+            container.innerHTML = '';
+            
+            const startingBurn = (activeState.fixed + activeState.var) - activeState.rev;
+            
+            // Find runway length
+            let runway = 0;
+            let reachesZero = false;
+            for (let i = 0; i < optProj.length; i++) {
+                if (optProj[i].cashBalance <= 0) {
+                    runway = i;
+                    reachesZero = true;
+                    break;
+                }
+            }
+
+            // Estimate runway from time series model
+            let holtRunway = 0;
+            let holtReachesZero = false;
+            for (let i = 0; i < holtProj.length; i++) {
+                if (holtProj[i] <= 0) {
+                    holtRunway = i;
+                    holtReachesZero = true;
+                    break;
+                }
+            }
+
+            const insights = [];
+
+            // Insight 1: Compare Operational vs Time Series (Holt)
+            if (holtReachesZero && reachesZero) {
+                const diff = runway - holtRunway;
+                if (Math.abs(diff) <= 2) {
+                    insights.push({
+                        type: 'info',
+                        title: 'Model Convergence Detected',
+                        text: `Both Holt's time-series model and the operational budget estimate runway exhaustion around **Month ${Math.ceil((runway + holtRunway)/2)}**. This signals high confidence in the current burn trend.`
+                    });
+                } else if (diff > 2) {
+                    insights.push({
+                        type: 'success',
+                        title: 'Budget Optimizations Outperforming History',
+                        text: `Your operational budget plan extends runway by **${diff.toFixed(1)} months** compared to Holt's time-series projection (fitted on historical balances). Your plan successfully reduces decay.`
+                    });
+                } else {
+                    insights.push({
+                        type: 'warning',
+                        title: 'Historical Decay Exceeding Projections',
+                        text: `Holt's time-series forecasts runway exhaustion at **Month ${holtRunway}**—faster than your operational model estimates. The statistical momentum of past spending poses structural runway risks.`
+                    });
+                }
+            }
+
+            // Insight 2: Revenue vs Expenses Growth Check
+            if (activeState.expGrowth > activeState.revGrowth) {
+                const crossoverMonth = Math.ceil(Math.log(activeState.rev / (activeState.var + activeState.fixed)) / Math.log((1 + activeState.expGrowth/100) / (1 + activeState.revGrowth/100)));
+                insights.push({
+                    type: 'danger',
+                    title: 'Divergent Growth Structure',
+                    text: `Variable costs are growing at **${activeState.expGrowth.toFixed(1)}%** compared to revenue growth of **${activeState.revGrowth.toFixed(1)}%**. You have a structural decay model; scaling operations increases monthly burn.`
+                });
+            } else if (activeState.revGrowth > activeState.expGrowth && startingBurn > 0) {
+                // Finding crossover where revenue surpasses expenses
+                let breakevenMonth = -1;
+                for (let i = 0; i < optProj.length; i++) {
+                    if (optProj[i].netFlow >= 0) {
+                        breakevenMonth = i + 1;
+                        break;
+                    }
+                }
+                
+                if (breakevenMonth !== -1) {
+                    insights.push({
+                        type: 'success',
+                        title: 'Breakeven Intersection Ahead',
+                        text: `Revenues grow faster than expenses. The company is projected to reach cash flow breakeven in **Month ${breakevenMonth}**. Survival is highly dependent on preserving cash until this threshold.`
+                    });
+                }
+            }
+
+            // Insight 3: Strategic Recommendation (Actionable)
+            if (reachesZero && runway < 12) {
+                // Actionable advice to extend runway
+                const targetReduction = (startingBurn * 0.25);
+                const suggestedNewVar = Math.max(0, activeState.var - targetReduction);
+                
+                // Re-run model with 25% variable expense reduction
+                const adjustedProj = runOperationalModel(
+                    activeState.cash,
+                    activeState.rev,
+                    activeState.revGrowth,
+                    activeState.fixed,
+                    suggestedNewVar,
+                    activeState.expGrowth,
+                    24
+                );
+                
+                let adjRunway = 24;
+                for (let i = 0; i < adjustedProj.length; i++) {
+                    if (adjustedProj[i].cashBalance <= 0) {
+                        adjRunway = i;
+                        break;
+                    }
+                }
+                
+                const extension = adjRunway - runway;
+                if (extension > 1) {
+                    insights.push({
+                        type: 'warning',
+                        title: 'Strategic Runway Extensions',
+                        text: `Reducing Variable Monthly Costs by **25%** (saving ${formatCurrency(targetReduction)}/mo) extends cash runway from ${runway} months to **${adjRunway} months** (+${extension.toFixed(1)} months).`
+                    });
+                }
+            } else if (startingBurn <= 0) {
+                insights.push({
+                    type: 'success',
+                    title: 'Sustainable Growth Path',
+                    text: 'The model shows the company has achieved self-sustainability. Surplus cash flow can be allocated to variable marketing channels or growth hiring to capture market share.'
+                });
+            }
+
+            // Render Insights to UI
+            insights.forEach(ins => {
+                const item = document.createElement('div');
+                item.className = 'insight-item';
+                
+                let iconName = 'info';
+                let iconColor = 'var(--color-primary)';
+                
+                if (ins.type === 'success') {
+                    iconName = 'check-circle';
+                    iconColor = 'var(--color-emerald)';
+                } else if (ins.type === 'warning') {
+                    iconName = 'alert-triangle';
+                    iconColor = 'var(--color-secondary)';
+                } else if (ins.type === 'danger') {
+                    iconName = 'shield-alert';
+                    iconColor = 'var(--color-coral)';
+                }
+                
+                item.innerHTML = `
+                    <div class="insight-icon">
+                        <i data-lucide="${iconName}" style="color: ${iconColor}" width="18" height="18"></i>
+                    </div>
+                    <div class="insight-text">
+                        <strong>${ins.title}</strong>
+                        <p>${ins.text}</p>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+            
+            lucide.createIcons();
+        }
+
+        // Render visual Chart.js chart
+        function renderChart(labels, histData, optData, holtData, p10Data, p90Data) {
+            const ctx = document.getElementById('cashForecastChart').getContext('2d');
+            
+            // Set up chart data configurations
+            const datasets = [];
+
+            // 1. Historical Dataset (solid grey line)
+            datasets.push({
+                label: 'Historical Balances',
+                data: histData,
+                borderColor: '#64748b',
+                borderWidth: 2.5,
+                borderDash: [5, 5],
+                backgroundColor: 'transparent',
+                pointBackgroundColor: '#64748b',
+                pointRadius: 4,
+                tension: 0.15,
+                fill: false
+            });
+
+            // 2. Operational Dataset (glowing primary neon purple/blue line)
+            if (showOperational) {
+                const optGradient = ctx.createLinearGradient(0, 0, 0, 400);
+                optGradient.addColorStop(0, 'rgba(99, 102, 241, 0.4)');
+                optGradient.addColorStop(1, 'rgba(99, 102, 241, 0.0)');
+                
+                datasets.push({
+                    label: 'Operational Budget Forecast',
+                    data: optData,
+                    borderColor: '#6366f1',
+                    borderWidth: 3.5,
+                    backgroundColor: optGradient,
+                    pointBackgroundColor: '#6366f1',
+                    pointRadius: (ctx) => ctx.dataIndex === 5 ? 6 : 0, // Highlight current starting month
+                    pointHoverRadius: 6,
+                    tension: 0.2,
+                    fill: 'origin',
+                    shadowColor: 'rgba(99, 102, 241, 0.5)',
+                    shadowBlur: 10
+                });
+            }
+
+            // 3. Holt Time Series Dataset (solid orange/teal line)
+            if (showHolt) {
+                datasets.push({
+                    label: "Holt's Linear Forecast",
+                    data: holtData,
+                    borderColor: '#14b8a6',
+                    borderWidth: 2.5,
+                    backgroundColor: 'transparent',
+                    pointBackgroundColor: '#14b8a6',
+                    pointRadius: 0,
+                    pointHoverRadius: 5,
+                    tension: 0.15,
+                    fill: false
+                });
+            }
+
+            // 4. Monte Carlo Uncertainty Bands (transparent shaded region)
+            if (showMonteCarlo) {
+                datasets.push({
+                    label: 'Worst Case (90% CI)',
+                    data: p10Data,
+                    borderColor: 'rgba(244, 63, 94, 0.25)',
+                    borderWidth: 1,
+                    backgroundColor: 'transparent',
+                    pointRadius: 0,
+                    tension: 0.2,
+                    fill: false
+                });
+                
+                datasets.push({
+                    label: 'Best Case (90% CI)',
+                    data: p90Data,
+                    borderColor: 'rgba(16, 185, 129, 0.25)',
+                    borderWidth: 1,
+                    backgroundColor: 'rgba(99, 102, 241, 0.03)', // Light shading between boundaries
+                    pointRadius: 0,
+                    tension: 0.2,
+                    fill: '-2' // Fills between Worst Case and Best Case
+                });
+            }
+
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: {
+                            display: false // We use custom toggle buttons in header
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(15, 20, 32, 0.9)',
+                            titleColor: '#f8fafc',
+                            bodyColor: '#94a3b8',
+                            borderColor: 'rgba(255, 255, 255, 0.1)',
+                            borderWidth: 1,
+                            padding: 12,
+                            boxPadding: 4,
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== null) {
+                                        label += formatCurrency(context.parsed.y);
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.03)'
+                            },
+                            ticks: {
+                                color: '#64748b',
+                                font: {
+                                    size: 10,
+                                    weight: '500'
+                                }
+                            }
+                        },
+                        y: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.04)'
+                            },
+                            ticks: {
+                                color: '#64748b',
+                                font: {
+                                    size: 10,
+                                    weight: '500'
+                                },
+                                callback: function(value) {
+                                    if (value >= 1000000) {
+                                        return '$' + (value / 1000000).toFixed(1) + 'M';
+                                    } else if (value >= 1000) {
+                                        return '$' + (value / 1000).toFixed(0) + 'K';
+                                    }
+                                    return '$' + value;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Tab Switching logic
+        function switchTab(el, tabId) {
+            // Remove active tabs classes
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(cont => cont.classList.remove('active'));
+            
+            // Add active status to selected elements
+            el.classList.add('active');
+            document.getElementById(tabId).classList.add('active');
+        }
+
+        // Window onload: Start engine
+        window.onload = () => {
+            initHistoricalInputs();
+            setControlsUI();
+            calculateAndRender();
+        };
+    </script>
+</body>
+</html>
